@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>SafeWay Hub | Fès-Meknès Regional Safety</title>
+    
+    <!-- PWA & Mobile Optimization -->
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#2563eb" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1163/1163474.png" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+      :root {
+        --safe-area-inset-top: env(safe-area-inset-top, 0px);
+        --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+      }
+
+      body { 
+        font-family: 'Plus Jakarta Sans', sans-serif; 
+        overflow-x: hidden;
+        -webkit-tap-highlight-color: transparent;
+        background-color: #f8fafc;
+        margin: 0;
+        padding: 0;
+      }
+      
+      /* High-DPI and TV Support */
+      @media (min-width: 2560px) {
+        html { font-size: 22px; }
+      }
+
+      /* Ultra-wide centering support */
+      @media (min-width: 3840px) {
+        html { font-size: 26px; }
+      }
+
+      /* Smooth transitions */
+      * { transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s ease, transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+      /* Improved Keyboard/TV Focus Indicators */
+      *:focus-visible {
+        outline: 4px solid #2563eb !important;
+        outline-offset: 4px !important;
+        box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.25) !important;
+        border-radius: 8px;
+      }
+
+      /* Custom scrollbar */
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 20px; border: 2px solid transparent; background-clip: content-box; }
+      ::-webkit-scrollbar-thumb:hover { background: #94a3b8; background-clip: content-box; }
+
+      /* Animation keyframes */
+      @keyframes float {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-12px); }
+        100% { transform: translateY(0px); }
+      }
+      .animate-float { animation: float 5s ease-in-out infinite; }
+      
+      @keyframes slideInUp {
+        from { transform: translateY(30px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      .reveal { animation: slideInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      
+      .glass-card {
+        background: rgba(255, 255, 255, 0.75);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+      }
+
+      /* Leaflet overrides */
+      .leaflet-container {
+        font-family: inherit;
+        background: #f1f5f9;
+        cursor: crosshair !important;
+      }
+      
+      .leaflet-bar { border: none !important; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1) !important; }
+      .leaflet-bar a { background-color: white !important; color: #1e293b !important; border-bottom: 1px solid #f1f5f9 !important; }
+      
+      /* Danger Zone Pulsing */
+      .danger-zone-pulse {
+        animation: pulse-red 2.5s infinite;
+      }
+      @keyframes pulse-red {
+        0% { fill-opacity: 0.1; stroke-opacity: 0.2; transform: scale(1); }
+        50% { fill-opacity: 0.25; stroke-opacity: 0.4; transform: scale(1.02); }
+        100% { fill-opacity: 0.1; stroke-opacity: 0.2; transform: scale(1); }
+      }
+
+      /* Gendarmerie Checkpoint Pulsing */
+      @keyframes pulse-blue {
+        0% { fill-opacity: 0.05; stroke-opacity: 0.2; stroke-width: 1px; }
+        50% { fill-opacity: 0.2; stroke-opacity: 0.5; stroke-width: 3px; }
+        100% { fill-opacity: 0.05; stroke-opacity: 0.2; stroke-width: 1px; }
+      }
+      .checkpoint-pulse {
+        animation: pulse-blue 3.5s ease-in-out infinite;
+      }
+
+      /* Marker Selection Glow */
+      @keyframes marker-focus {
+        0% { filter: drop-shadow(0 0 0px rgba(37, 99, 235, 0.6)); }
+        50% { filter: drop-shadow(0 0 15px rgba(37, 99, 235, 0.8)); }
+        100% { filter: drop-shadow(0 0 0px rgba(37, 99, 235, 0.6)); }
+      }
+      .marker-selected {
+        animation: marker-focus 2s infinite;
+        z-index: 9999 !important;
+      }
+
+      /* No-scrollbar utility */
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+    <script type="importmap">
+{
+  "imports": {
+    "lucide-react": "https://esm.sh/lucide-react@^0.564.0",
+    "react/": "https://esm.sh/react@^19.2.4/",
+    "react": "https://esm.sh/react@^19.2.4",
+    "@google/genai": "https://esm.sh/@google/genai@^1.41.0",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "leaflet": "https://esm.sh/leaflet@1.9.4",
+    "vite": "https://esm.sh/vite@^7.3.1",
+    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.4",
+    "@jest/globals": "https://esm.sh/@jest/globals@^30.2.0"
+  }
+}
+</script>
+    <script type="module" src="./index.tsx"></script>
+  <link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>

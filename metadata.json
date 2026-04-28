@@ -1,0 +1,7 @@
+{
+  "name": "Copy of Copy of SafeWay: Interactive Incident & Weather Hub",
+  "description": "A comprehensive interactive platform for reporting road incidents, monitoring historical weather patterns, and managing local emergency responses with a community reward system.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
